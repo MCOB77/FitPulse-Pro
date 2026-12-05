@@ -118,6 +118,10 @@
   .ex-header { display: flex; justify-content: space-between; align-items: flex-start; gap: 8px; flex-wrap: wrap; }
   .ex-name { font-weight: 700; font-size: 0.96rem; }
   .ex-meta { font-size: 0.76rem; color: var(--muted); }
+  .set-head, .set-row { display: grid; grid-template-columns: 38px 1fr 1fr 1fr; gap: 8px; align-items: center; margin-bottom: 8px; }
+  .set-head span { font-size: 0.72rem; color: var(--muted); font-weight: 700; }
+  .set-row .set-n { font-weight: 800; color: var(--accent); font-size: 0.9rem; }
+  .set-row input { padding: 9px 8px; }
   .set-pill {
     display: inline-block; background: var(--surface); border: 1px solid var(--border);
     padding: 4px 8px; border-radius: 7px; font-size: 0.78rem; margin: 4px 4px 0 0;
@@ -297,8 +301,7 @@
     </p>
     <div style="margin-bottom:10px;">
       <label>Código firebaseConfig</label>
-      <textarea id="firebase-config-input" rows="8" placeholder='
-const firebaseConfig = {
+      <textarea id="firebase-config-input" rows="8" placeholder='const firebaseConfig = {
   apiKey: "AIzaSy...",
   authDomain: "fitpulse-app.firebaseapp.com",
   projectId: "fitpulse-app",
@@ -326,25 +329,14 @@ const firebaseConfig = {
       <button class="icon-btn" onclick="closeModal('modal-log-set')">✕</button>
     </div>
     <input type="hidden" id="log-ex-id">
-    <div class="grid-2" style="margin-bottom: 10px;">
-      <div>
-        <label>Series</label>
-        <input type="number" id="log-sets" value="3" min="1">
-      </div>
-      <div>
-        <label>Repeticiones</label>
-        <input type="number" id="log-reps" value="10" min="1">
-      </div>
-      <div>
-        <label>Peso levantado (kg)</label>
-        <input type="number" step="0.5" id="log-weight" placeholder="Ej. 40">
-      </div>
-      <div>
-        <label>Nota opcional (RIR / sensación)</label>
-        <input type="text" id="log-note" placeholder="Ej. RIR 2, buena técnica">
-      </div>
+    <p class="metric-sub" id="log-target-info" style="margin-bottom:10px;"></p>
+    <div class="set-head"><span>Serie</span><span>Peso (kg)</span><span>Reps</span><span>RIR</span></div>
+    <div id="log-sets-rows"></div>
+    <div style="margin: 4px 0 12px;">
+      <label>Nota opcional (sensación, técnica...)</label>
+      <input type="text" id="log-note" placeholder="Ej. buena técnica">
     </div>
-    <button class="btn-primary" onclick="saveExerciseLog()">Guardar marca</button>
+    <button class="btn-primary" onclick="saveExerciseLog()">Guardar sesión</button>
   </div>
 </div>
 
@@ -1020,32 +1012,100 @@ window.saveNewExercise = function() {
   renderGym();
 };
 
+function parseTarget(target) {
+  const m = String(target || '').match(/(\d+)\s*[xX×]\s*(\d+)/);
+  return {
+    sets: m ? Math.max(1, Math.min(parseInt(m[1], 10), 12)) : 3,
+    reps: m ? parseInt(m[2], 10) : 10
+  };
+}
+
+function findExercise(exId) {
+  const u = currentUser();
+  for (const r of (u.routines || [])) {
+    const ex = (r.exercises || []).find(e => e.id === exId);
+    if (ex) return ex;
+  }
+  return null;
+}
+
+// Devuelve las series de un registro. Los registros antiguos (una sola marca) se expanden.
+function logSetsData(l) {
+  if (Array.isArray(l.setsData) && l.setsData.length) return l.setsData;
+  const n = l.sets || 1;
+  return Array.from({ length: n }, () => ({ weight: l.weight, reps: l.reps, rir: null }));
+}
+
+function logSummary(l) {
+  if (!Array.isArray(l.setsData) || !l.setsData.length) {
+    return `${l.sets}x${l.reps} · ${l.weight}kg`;
+  }
+  return l.setsData.map(s => `${s.weight}×${s.reps}` + (s.rir !== null && s.rir !== undefined ? ` RIR${s.rir}` : '')).join(' · ');
+}
+
 window.openLogSetModal = function(exId, exName) {
+  const ex = findExercise(exId);
+  if (!ex) return;
+  const t = parseTarget(ex.target);
+  const lastLog = (ex.logs || []).length ? ex.logs[ex.logs.length - 1] : null;
+  const prev = lastLog ? logSetsData(lastLog) : [];
+
   document.getElementById('log-ex-id').value = exId;
   document.getElementById('modal-set-title').textContent = 'Registrar: ' + exName;
+  document.getElementById('log-target-info').textContent =
+    `Objetivo: ${ex.target} · ${t.sets} series` + (lastLog ? ' (rellenado con la última sesión)' : '');
   document.getElementById('log-note').value = '';
+
+  let rows = '';
+  for (let i = 0; i < t.sets; i++) {
+    const p = prev[i] || prev[prev.length - 1] || null;
+    const w = p && p.weight !== undefined && p.weight !== null ? p.weight : '';
+    const r = p && p.reps ? p.reps : t.reps;
+    rows += `
+      <div class="set-row" data-i="${i}">
+        <span class="set-n">${i + 1}</span>
+        <input type="number" step="0.5" min="0" inputmode="decimal" id="log-w-${i}" value="${w}" placeholder="kg">
+        <input type="number" min="1" inputmode="numeric" id="log-r-${i}" value="${r}" placeholder="reps">
+        <input type="number" min="0" max="10" step="1" inputmode="numeric" id="log-rir-${i}" value="" placeholder="RIR">
+      </div>`;
+  }
+  document.getElementById('log-sets-rows').innerHTML = rows;
   document.getElementById('modal-log-set').classList.add('open');
 };
 
 window.saveExerciseLog = function() {
   const exId = document.getElementById('log-ex-id').value;
   const date = document.getElementById('session-date').value || todayStr;
-  const sets = parseInt(document.getElementById('log-sets').value, 10) || 3;
-  const reps = parseInt(document.getElementById('log-reps').value, 10) || 10;
-  const weight = parseFloat(document.getElementById('log-weight').value);
   const note = document.getElementById('log-note').value.trim();
-  if (isNaN(weight) || weight < 0) return alert('Introduce un peso válido (usa 0 si es peso corporal).');
+  const rows = document.querySelectorAll('#log-sets-rows .set-row');
+  const setsData = [];
 
-  const u = currentUser();
-  for (const r of u.routines) {
-    const ex = r.exercises.find(e => e.id === exId);
-    if (ex) {
-      if (!ex.logs) ex.logs = [];
-      ex.logs.push({ id: 'lg-' + Date.now(), date, sets, reps, weight, note });
-      ex.logs.sort((a, b) => a.date.localeCompare(b.date));
-      break;
-    }
+  for (let i = 0; i < rows.length; i++) {
+    const weight = parseFloat(document.getElementById('log-w-' + i).value);
+    const reps = parseInt(document.getElementById('log-r-' + i).value, 10);
+    const rirRaw = document.getElementById('log-rir-' + i).value.trim();
+    const rir = rirRaw === '' ? null : parseFloat(rirRaw);
+    if (isNaN(weight) || weight < 0) return alert(`Introduce el peso de la serie ${i + 1} (usa 0 si es peso corporal).`);
+    if (isNaN(reps) || reps < 1) return alert(`Introduce las repeticiones de la serie ${i + 1}.`);
+    if (rir !== null && (isNaN(rir) || rir < 0 || rir > 10)) return alert(`El RIR de la serie ${i + 1} debe estar entre 0 y 10.`);
+    setsData.push({ weight, reps, rir });
   }
+  if (!setsData.length) return;
+
+  const ex = findExercise(exId);
+  if (!ex) return;
+  // Serie "principal": la de mayor puntuación (peso x reps)
+  let best = setsData[0];
+  setsData.forEach(s => {
+    if (s.weight * (1 + s.reps / 30) > best.weight * (1 + best.reps / 30)) best = s;
+  });
+  if (!ex.logs) ex.logs = [];
+  ex.logs.push({
+    id: 'lg-' + Date.now(), date,
+    sets: setsData.length, reps: best.reps, weight: best.weight,
+    setsData, note
+  });
+  ex.logs.sort((a, b) => a.date.localeCompare(b.date));
   saveData();
   closeModal('modal-log-set');
   renderGym();
@@ -1066,15 +1126,17 @@ function evalExerciseProgression(ex) {
   const byWeek = {};
   ex.logs.forEach(l => {
     const wk = getMonday(l.date);
-    const score = l.weight * (1 + l.reps / 30);
-    if (!byWeek[wk] || score > byWeek[wk].score) {
-      byWeek[wk] = { score, weight: l.weight, reps: l.reps, sets: l.sets };
-    }
+    logSetsData(l).forEach(s => {
+      const score = s.weight * (1 + s.reps / 30);
+      if (!byWeek[wk] || score > byWeek[wk].score) {
+        byWeek[wk] = { score, weight: s.weight, reps: s.reps, sets: l.sets };
+      }
+    });
   });
   const wks = Object.keys(byWeek).sort();
   if (wks.length < 2) {
     const last = byWeek[wks[0]];
-    return { status: 'none', detail: `Última: ${last.sets}x${last.reps} con ${last.weight} kg` };
+    return { status: 'none', detail: `Mejor serie: ${last.weight} kg x ${last.reps}` };
   }
   const curr = byWeek[wks[wks.length - 1]];
   const prev = byWeek[wks[wks.length - 2]];
@@ -1155,7 +1217,7 @@ window.renderGym = function() {
           </div>
         </div>
         <div style="margin-top:8px;">
-          ${recent.length ? recent.map(l => `<span class="set-pill">${l.date.slice(5)}: <strong>${l.sets}x${l.reps} · ${l.weight}kg</strong>${l.note ? ' ('+l.note+')' : ''}</span>`).join('') : '<span class="metric-sub">Sin sesiones registradas</span>'}
+          ${recent.length ? recent.map(l => `<span class="set-pill">${l.date.slice(5)}: <strong>${logSummary(l)}</strong>${l.note ? ' ('+l.note+')' : ''}</span>`).join('') : '<span class="metric-sub">Sin sesiones registradas</span>'}
         </div>
       </div>
     `;
@@ -1202,7 +1264,7 @@ window.openExHistory = function(exId) {
   list.innerHTML = [...(found.logs || [])].reverse().map(l => `
     <div class="log-row">
       <span>${l.date}</span>
-      <span><strong>${l.sets} x ${l.reps} @ ${l.weight} kg</strong> ${l.note ? '· ' + l.note : ''}</span>
+      <span><strong>${logSummary(l)}</strong> ${l.note ? '· ' + l.note : ''}</span>
     </div>
   `).join('');
 
