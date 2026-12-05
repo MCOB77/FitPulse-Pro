@@ -1,0 +1,1269 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>FitPulse Pro Cloud — Maika & Antonio</title>
+<style>
+  :root {
+    --bg: #0b0f19;
+    --surface: #131a2a;
+    --surface-2: #1b2438;
+    --border: #26314a;
+    --text: #f1f5f9;
+    --muted: #94a3b8;
+    --accent: #10b981;
+    --accent-soft: rgba(16, 185, 129, 0.14);
+    --green: #10b981;
+    --yellow: #f59e0b;
+    --red: #ef4444;
+  }
+  body.theme-antonio {
+    --accent: #0ea5e9;
+    --accent-soft: rgba(14, 165, 233, 0.14);
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; }
+  body { background: var(--bg); color: var(--text); padding-bottom: 84px; line-height: 1.45; }
+  .container { max-width: 840px; margin: 0 auto; padding: 14px; }
+
+  /* Header */
+  header {
+    position: sticky; top: 0; z-index: 40;
+    background: rgba(11, 15, 25, 0.94); backdrop-filter: blur(10px);
+    border-bottom: 1px solid var(--border);
+    padding: 12px 14px;
+  }
+  .header-inner { max-width: 840px; margin: 0 auto; display: flex; flex-wrap: wrap; gap: 10px; align-items: center; justify-content: space-between; }
+  .brand { display: flex; align-items: center; gap: 8px; font-weight: 800; font-size: 1.08rem; letter-spacing: -0.02em; }
+  .brand-dot { width: 10px; height: 10px; border-radius: 50%; background: var(--accent); box-shadow: 0 0 10px var(--accent); }
+
+  /* Cloud Status Pill */
+  .cloud-pill {
+    display: inline-flex; align-items: center; gap: 6px;
+    padding: 4px 10px; border-radius: 999px; font-size: 0.74rem; font-weight: 700;
+    background: var(--surface); border: 1px solid var(--border); cursor: pointer;
+  }
+  .cloud-ok { color: #34d399; border-color: rgba(16, 185, 129, 0.4); }
+  .cloud-warn { color: #fbbf24; border-color: rgba(245, 158, 11, 0.4); }
+  .cloud-err { color: #f87171; border-color: rgba(239, 68, 68, 0.4); }
+
+  /* Profile Switcher */
+  .profile-switch { display: flex; background: var(--surface); border: 1px solid var(--border); border-radius: 999px; padding: 3px; }
+  .profile-btn {
+    border: none; background: transparent; color: var(--muted);
+    padding: 6px 14px; border-radius: 999px; font-weight: 700; font-size: 0.85rem; cursor: pointer; transition: 0.2s;
+  }
+  .profile-btn.active { background: var(--accent); color: #05130d; }
+  body.theme-antonio .profile-btn.active { color: #041521; }
+
+  /* Toolbar */
+  .toolbar { display: flex; gap: 6px; flex-wrap: wrap; align-items: center; }
+  .btn-sm {
+    background: var(--surface); border: 1px solid var(--border); color: var(--text);
+    padding: 6px 10px; border-radius: 8px; font-size: 0.78rem; font-weight: 600; cursor: pointer;
+  }
+  .btn-sm:hover { border-color: var(--accent); }
+  .btn-danger { color: #fca5a5; border-color: rgba(239, 68, 68, 0.35); }
+
+  /* Nav Tabs */
+  .tabs { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin: 14px 0; }
+  .tab-btn {
+    background: var(--surface); border: 1px solid var(--border); color: var(--muted);
+    padding: 12px; border-radius: 12px; font-weight: 700; font-size: 0.92rem; cursor: pointer; text-align: center; transition: 0.2s;
+  }
+  .tab-btn.active { background: var(--accent-soft); border-color: var(--accent); color: var(--text); }
+
+  /* Cards & Layout */
+  .card { background: var(--surface); border: 1px solid var(--border); border-radius: 14px; padding: 15px; margin-bottom: 14px; }
+  .card-title { font-size: 0.95rem; font-weight: 700; margin-bottom: 10px; display: flex; align-items: center; justify-content: space-between; gap: 8px; flex-wrap: wrap; }
+  .grid-2 { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 10px; }
+  .grid-metrics { display: grid; grid-template-columns: repeat(auto-fit, minmax(155px, 1fr)); gap: 10px; }
+
+  /* Status Badges */
+  .badge { display: inline-flex; align-items: center; gap: 4px; padding: 3px 9px; border-radius: 999px; font-size: 0.75rem; font-weight: 700; }
+  .badge-up { background: rgba(16, 185, 129, 0.16); color: #34d399; border: 1px solid rgba(16, 185, 129, 0.35); }
+  .badge-flat { background: rgba(245, 158, 11, 0.16); color: #fbbf24; border: 1px solid rgba(245, 158, 11, 0.35); }
+  .badge-down { background: rgba(239, 68, 68, 0.16); color: #f87171; border: 1px solid rgba(239, 68, 68, 0.35); }
+  .badge-neutral { background: rgba(148, 163, 184, 0.14); color: #cbd5e1; border: 1px solid rgba(148, 163, 184, 0.25); }
+
+  /* Forms */
+  label { display: block; font-size: 0.76rem; color: var(--muted); margin-bottom: 4px; font-weight: 600; }
+  input, select, textarea {
+    width: 100%; background: var(--surface-2); border: 1px solid var(--border); color: var(--text);
+    padding: 9px 11px; border-radius: 9px; font-size: 0.9rem; outline: none;
+  }
+  textarea { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 0.8rem; }
+  input:focus, select:focus, textarea:focus { border-color: var(--accent); }
+  .btn-primary {
+    background: var(--accent); color: #05130d; border: none; padding: 10px 16px;
+    border-radius: 10px; font-weight: 800; font-size: 0.9rem; cursor: pointer; width: 100%;
+  }
+  body.theme-antonio .btn-primary { color: #041521; }
+
+  /* Metric Box */
+  .metric-box { background: var(--surface-2); border: 1px solid var(--border); border-radius: 11px; padding: 11px; }
+  .metric-val { font-size: 1.35rem; font-weight: 800; margin: 4px 0; }
+  .metric-sub { font-size: 0.75rem; color: var(--muted); }
+
+  /* Lists & Tables */
+  .log-row {
+    display: flex; align-items: center; justify-content: space-between; gap: 8px;
+    padding: 9px 10px; background: var(--surface-2); border-radius: 9px; margin-bottom: 6px; font-size: 0.85rem;
+  }
+  .icon-btn { background: transparent; border: none; color: var(--muted); cursor: pointer; font-size: 0.9rem; padding: 4px; }
+  .icon-btn:hover { color: var(--red); }
+
+  /* Exercise Card */
+  .ex-card { background: var(--surface-2); border: 1px solid var(--border); border-radius: 12px; padding: 12px; margin-bottom: 10px; }
+  .ex-header { display: flex; justify-content: space-between; align-items: flex-start; gap: 8px; flex-wrap: wrap; }
+  .ex-name { font-weight: 700; font-size: 0.96rem; }
+  .ex-meta { font-size: 0.76rem; color: var(--muted); }
+  .set-pill {
+    display: inline-block; background: var(--surface); border: 1px solid var(--border);
+    padding: 4px 8px; border-radius: 7px; font-size: 0.78rem; margin: 4px 4px 0 0;
+  }
+
+  /* Modal */
+  .modal-backdrop {
+    position: fixed; inset: 0; background: rgba(0,0,0,0.75); display: none;
+    align-items: center; justify-content: center; padding: 16px; z-index: 60;
+  }
+  .modal-backdrop.open { display: flex; }
+  .modal { background: var(--surface); border: 1px solid var(--border); border-radius: 16px; max-width: 540px; width: 100%; padding: 18px; max-height: 90vh; overflow-y: auto; }
+
+  svg { width: 100%; height: auto; display: block; }
+  .hidden { display: none !important; }
+  .banner-info {
+    background: rgba(245, 158, 11, 0.12); border: 1px solid rgba(245, 158, 11, 0.35);
+    color: #fde68a; padding: 10px 12px; border-radius: 11px; font-size: 0.82rem; margin-bottom: 12px;
+    display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap;
+  }
+</style>
+</head>
+<body>
+
+<header>
+  <div class="header-inner">
+    <div class="brand">
+      <span class="brand-dot"></span>
+      <span>FitPulse Pro</span>
+      <button class="cloud-pill cloud-warn" id="cloud-status-btn" onclick="openCloudModal()">☁️ Configurar Firestore</button>
+    </div>
+    <div class="profile-switch">
+      <button class="profile-btn active" id="btn-user-maika" onclick="switchUser('maika')">Maika</button>
+      <button class="profile-btn" id="btn-user-antonio" onclick="switchUser('antonio')">Antonio</button>
+    </div>
+    <div class="toolbar">
+      <button class="btn-sm" onclick="exportData()">Backup JSON</button>
+      <button class="btn-sm" onclick="document.getElementById('importFile').click()">Importar</button>
+      <input type="file" id="importFile" accept=".json" class="hidden" onchange="importData(event)">
+      <button class="btn-sm btn-danger" onclick="resetProfile()">Reiniciar</button>
+    </div>
+  </div>
+</header>
+
+<div class="container">
+  <div class="banner-info" id="cloud-banner">
+    <span><strong>Modo local activo:</strong> Conecta tu bloque <code>firebaseConfig</code> para sincronizar Maika y Antonio en tiempo real.</span>
+    <button class="btn-sm" onclick="openCloudModal()">Pegar firebaseConfig</button>
+  </div>
+
+  <div class="tabs">
+    <button class="tab-btn active" id="tab-bio" onclick="switchTab('bio')">1. Biometría y Bienestar</button>
+    <button class="tab-btn" id="tab-gym" onclick="switchTab('gym')">2. Entrenamientos y Marcas</button>
+  </div>
+
+  <!-- TAB 1: BIOMETRIA Y BIENESTAR -->
+  <div id="view-bio">
+    <div class="card">
+      <div class="card-title">
+        <span>Resumen Semanal de Progreso</span>
+        <span id="bio-overall-badge"></span>
+      </div>
+      <div class="grid-2" style="margin-bottom: 12px;">
+        <div>
+          <label>Objetivo de peso corporal</label>
+          <select id="weight-goal" onchange="updateGoal()">
+            <option value="lose">Bajar de peso / Definición</option>
+            <option value="maintain">Mantener peso / Recomposición</option>
+            <option value="gain">Subir de peso / Volumen</option>
+          </select>
+        </div>
+        <div>
+          <label>Semana analizada (actual vs anterior)</label>
+          <select id="bio-week-select" onchange="renderBio()"></select>
+        </div>
+      </div>
+      <div class="grid-metrics" id="bio-summary-grid"></div>
+    </div>
+
+    <div class="card">
+      <div class="card-title">
+        <span>Registro Diario de Peso</span>
+        <span class="metric-sub">Línea: evolución diaria</span>
+      </div>
+      <div class="grid-2" style="margin-bottom: 10px;">
+        <div>
+          <label>Fecha</label>
+          <input type="date" id="w-date">
+        </div>
+        <div>
+          <label>Peso en ayunas (kg)</label>
+          <input type="number" step="0.1" id="w-val" placeholder="Ej. 56.4">
+        </div>
+      </div>
+      <button class="btn-primary" onclick="addWeight()">Guardar peso del día</button>
+      <div id="weight-chart-container" style="margin-top: 14px;"></div>
+      <div id="weight-history-list" style="margin-top: 12px; max-height: 190px; overflow-y: auto;"></div>
+    </div>
+
+    <div class="card">
+      <div class="card-title">
+        <span>Check-in Semanal de Recuperación y Bienestar</span>
+      </div>
+      <div class="grid-2" style="margin-bottom: 10px;">
+        <div>
+          <label>Semana (Lunes de inicio)</label>
+          <input type="date" id="wk-date">
+        </div>
+        <div>
+          <label>Media de pasos diarios</label>
+          <input type="number" id="wk-steps" placeholder="Ej. 9500">
+        </div>
+        <div>
+          <label>Media de horas de sueño</label>
+          <input type="number" step="0.1" id="wk-sleep" placeholder="Ej. 7.5">
+        </div>
+        <div>
+          <label>Cansancio (1 = nada, 10 = agotado/a)</label>
+          <input type="number" min="1" max="10" id="wk-fatigue" placeholder="1 - 10">
+        </div>
+        <div>
+          <label>Digestiones (1 = muy pesadas, 10 = perfectas)</label>
+          <input type="number" min="1" max="10" id="wk-digestion" placeholder="1 - 10">
+        </div>
+        <div>
+          <label>Motivación (1 = baja, 10 = a tope)</label>
+          <input type="number" min="1" max="10" id="wk-motivation" placeholder="1 - 10">
+        </div>
+      </div>
+      <button class="btn-primary" onclick="saveWeeklyWellness()">Guardar métricas semanales</button>
+    </div>
+  </div>
+
+  <!-- TAB 2: ENTRENAMIENTOS -->
+  <div id="view-gym" class="hidden">
+    <div class="card">
+      <div class="card-title">
+        <span>Progresión Semanal en Gimnasio</span>
+        <span id="gym-overall-badge"></span>
+      </div>
+      <div class="grid-metrics" id="gym-summary-grid"></div>
+    </div>
+
+    <div class="card">
+      <div class="card-title">
+        <span>Tu Tabla de Ejercicios y Registro de Marcas</span>
+        <button class="btn-sm" onclick="openAddRoutineModal()">+ Día de rutina</button>
+      </div>
+      <div class="grid-2" style="margin-bottom: 12px;">
+        <div>
+          <label>Selecciona día de entrenamiento</label>
+          <select id="routine-day-select" onchange="renderGym()"></select>
+        </div>
+        <div>
+          <label>Fecha de la sesión</label>
+          <input type="date" id="session-date">
+        </div>
+      </div>
+      <div style="display:flex; gap:8px; margin-bottom:12px;">
+        <button class="btn-sm" onclick="openAddExerciseModal()">+ Añadir ejercicio a este día</button>
+        <button class="btn-sm btn-danger" onclick="deleteCurrentRoutineDay()">Eliminar día</button>
+      </div>
+      <div id="exercises-container"></div>
+    </div>
+  </div>
+</div>
+
+<!-- MODAL: CONFIGURAR FIRESTORE -->
+<div class="modal-backdrop" id="modal-cloud">
+  <div class="modal">
+    <div class="card-title">
+      <span>☁️ Conexión con Firebase Firestore</span>
+      <button class="icon-btn" onclick="closeModal('modal-cloud')">✕</button>
+    </div>
+    <p class="metric-sub" style="margin-bottom:10px;">
+      Pega aquí el bloque <code>firebaseConfig</code> que copiaste de Firebase (puedes pegar el bloque entero con <code>const firebaseConfig = { ... };</code> o solo lo de dentro de las llaves).
+    </p>
+    <div style="margin-bottom:10px;">
+      <label>Código firebaseConfig</label>
+      <textarea id="firebase-config-input" rows="8" placeholder='
+const firebaseConfig = {
+  apiKey: "AIzaSy...",
+  authDomain: "fitpulse-app.firebaseapp.com",
+  projectId: "fitpulse-app",
+  storageBucket: "fitpulse-app.firebasestorage.app",
+  messagingSenderId: "123456789",
+  appId: "1:123456789:web:abcdef"
+};'></textarea>
+    </div>
+    <div style="margin-bottom:12px;">
+      <label>Código de sala compartida (mismo en ambos móviles)</label>
+      <input type="text" id="firebase-room-id" value="maika_antonio_gym" placeholder="maika_antonio_gym">
+    </div>
+    <div style="display:flex; gap:8px;">
+      <button class="btn-primary" onclick="saveCloudConfigFromUI()">Conectar y Sincronizar</button>
+      <button class="btn-sm btn-danger" onclick="disconnectCloud()">Desconectar</button>
+    </div>
+  </div>
+</div>
+
+<!-- MODAL: NUEVA SERIE -->
+<div class="modal-backdrop" id="modal-log-set">
+  <div class="modal">
+    <div class="card-title">
+      <span id="modal-set-title">Registrar marca</span>
+      <button class="icon-btn" onclick="closeModal('modal-log-set')">✕</button>
+    </div>
+    <input type="hidden" id="log-ex-id">
+    <div class="grid-2" style="margin-bottom: 10px;">
+      <div>
+        <label>Series</label>
+        <input type="number" id="log-sets" value="3" min="1">
+      </div>
+      <div>
+        <label>Repeticiones</label>
+        <input type="number" id="log-reps" value="10" min="1">
+      </div>
+      <div>
+        <label>Peso levantado (kg)</label>
+        <input type="number" step="0.5" id="log-weight" placeholder="Ej. 40">
+      </div>
+      <div>
+        <label>Nota opcional (RIR / sensación)</label>
+        <input type="text" id="log-note" placeholder="Ej. RIR 2, buena técnica">
+      </div>
+    </div>
+    <button class="btn-primary" onclick="saveExerciseLog()">Guardar marca</button>
+  </div>
+</div>
+
+<!-- MODAL: NUEVO EJERCICIO -->
+<div class="modal-backdrop" id="modal-add-ex">
+  <div class="modal">
+    <div class="card-title">
+      <span>Añadir ejercicio a la rutina</span>
+      <button class="icon-btn" onclick="closeModal('modal-add-ex')">✕</button>
+    </div>
+    <div style="margin-bottom:10px;">
+      <label>Nombre del ejercicio</label>
+      <input type="text" id="new-ex-name" placeholder="Ej. Hip Thrust con barra">
+    </div>
+    <div class="grid-2" style="margin-bottom:12px;">
+      <div>
+        <label>Grupo muscular</label>
+        <input type="text" id="new-ex-muscle" placeholder="Ej. Glúteo / Isquios">
+      </div>
+      <div>
+        <label>Objetivo (series x reps)</label>
+        <input type="text" id="new-ex-target" placeholder="Ej. 4 x 8-10">
+      </div>
+    </div>
+    <button class="btn-primary" onclick="saveNewExercise()">Añadir ejercicio</button>
+  </div>
+</div>
+
+<!-- MODAL: NUEVO DIA RUTINA -->
+<div class="modal-backdrop" id="modal-add-day">
+  <div class="modal">
+    <div class="card-title">
+      <span>Nuevo día de entrenamiento</span>
+      <button class="icon-btn" onclick="closeModal('modal-add-day')">✕</button>
+    </div>
+    <div style="margin-bottom:12px;">
+      <label>Nombre del día (ej. Día 4 - Hombro y Brazos)</label>
+      <input type="text" id="new-day-name" placeholder="Día 4 - Torso">
+    </div>
+    <button class="btn-primary" onclick="saveNewRoutineDay()">Crear día</button>
+  </div>
+</div>
+
+<!-- MODAL: HISTORIAL GRAFICO EJERCICIO -->
+<div class="modal-backdrop" id="modal-ex-history">
+  <div class="modal">
+    <div class="card-title">
+      <span id="modal-hist-title">Evolución del ejercicio</span>
+      <button class="icon-btn" onclick="closeModal('modal-ex-history')">✕</button>
+    </div>
+    <div id="ex-history-chart"></div>
+    <div id="ex-history-list" style="margin-top:12px;"></div>
+  </div>
+</div>
+
+<script type="module">
+import { initializeApp, deleteApp, getApps } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-app.js";
+import { getFirestore, doc, setDoc, onSnapshot } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore.js";
+
+// =========================================================================
+// OPCIONAL: Si quieres dejar tus claves fijas dentro del archivo HTML,
+// sustituye null por tu objeto firebaseConfig = { apiKey: "...", ... };
+// =========================================================================
+const EMBEDDED_FIREBASE_CONFIG = { 
+apiKey: "AIzaSyA1TQHksDcNpf4zCJRP8cCR2xsiLFckrUs",
+authDomain: "fitpulse-app-711ff.firebaseapp.com",
+projectId: "fitpulse-app-711ff",
+storageBucket: "fitpulse-app-711ff.firebasestorage.app",
+messagingSenderId: "662407841393",
+appId: "1:662407841393:web:86b75a23b493203f383dd0" 
+};
+const DEFAULT_ROOM_ID = "maika_antonio_gym";
+
+const STORAGE_KEY = 'fitpulse_cloud_cache_v1';
+const CLOUD_CFG_KEY = 'fitpulse_firebase_cfg_v1';
+
+let db = null;
+let unsubscribeSnapshot = null;
+let isApplyingRemote = false;
+
+function getMonday(dateStr) {
+  const d = new Date(dateStr + 'T12:00:00');
+  const day = d.getDay();
+  const diff = d.getDate() - day + (day === 0 ? -6 : 1);
+  const mon = new Date(d.setDate(diff));
+  return mon.toISOString().slice(0, 10);
+}
+
+function addDays(dateStr, days) {
+  const d = new Date(dateStr + 'T12:00:00');
+  d.setDate(d.getDate() + days);
+  return d.toISOString().slice(0, 10);
+}
+
+const todayStr = new Date().toISOString().slice(0, 10);
+const thisMon = getMonday(todayStr);
+const lastMon = addDays(thisMon, -7);
+const twoWeeksAgoMon = addDays(thisMon, -14);
+
+function buildDefaultData() {
+  return {
+    activeUser: 'maika',
+    updatedAt: Date.now(),
+    users: {
+      maika: {
+        name: 'Maika',
+        gender: 'f',
+        goal: 'maintain',
+        weights: [
+          { date: addDays(twoWeeksAgoMon, 0), weight: 56.4 },
+          { date: addDays(twoWeeksAgoMon, 3), weight: 56.2 },
+          { date: addDays(lastMon, 0), weight: 56.1 },
+          { date: addDays(lastMon, 4), weight: 55.9 },
+          { date: todayStr, weight: 55.9 }
+        ],
+        weekly: [
+          { week: twoWeeksAgoMon, steps: 8800, sleep: 7.0, fatigue: 6, digestion: 7, motivation: 7 },
+          { week: lastMon, steps: 9600, sleep: 7.4, fatigue: 5, digestion: 8, motivation: 8 },
+          { week: thisMon, steps: 10200, sleep: 7.7, fatigue: 4, digestion: 9, motivation: 9 }
+        ],
+        routines: [
+          {
+            id: 'm-d1',
+            name: 'Día 1 - Tren Inferior (Glúteo / Femoral)',
+            exercises: [
+              {
+                id: 'm-e1', name: 'Hip Thrust en máquina / barra', muscle: 'Glúteo', target: '4 x 8-10',
+                logs: [
+                  { id: 'l1', date: addDays(lastMon, 1), sets: 4, reps: 10, weight: 90, note: 'RIR 2' },
+                  { id: 'l2', date: todayStr, sets: 4, reps: 10, weight: 95, note: 'Subida limpia' }
+                ]
+              },
+              {
+                id: 'm-e2', name: 'Peso Muerto Rumano', muscle: 'Isquios / Glúteo', target: '3 x 10',
+                logs: [
+                  { id: 'l3', date: addDays(lastMon, 1), sets: 3, reps: 10, weight: 60, note: '' },
+                  { id: 'l4', date: todayStr, sets: 3, reps: 10, weight: 60, note: 'Mejor control' }
+                ]
+              }
+            ]
+          },
+          {
+            id: 'm-d2',
+            name: 'Día 2 - Tren Superior (Espalda / Hombro)',
+            exercises: [
+              {
+                id: 'm-e3', name: 'Jalón al pecho neutro', muscle: 'Espalda', target: '3 x 10-12',
+                logs: [
+                  { id: 'l5', date: addDays(lastMon, 3), sets: 3, reps: 10, weight: 42.5, note: '' },
+                  { id: 'l6', date: todayStr, sets: 3, reps: 11, weight: 45, note: '' }
+                ]
+              }
+            ]
+          }
+        ]
+      },
+      antonio: {
+        name: 'Antonio',
+        gender: 'm',
+        goal: 'gain',
+        weights: [
+          { date: addDays(twoWeeksAgoMon, 0), weight: 78.2 },
+          { date: addDays(lastMon, 1), weight: 78.7 },
+          { date: addDays(lastMon, 5), weight: 78.9 },
+          { date: todayStr, weight: 79.3 }
+        ],
+        weekly: [
+          { week: twoWeeksAgoMon, steps: 7500, sleep: 6.8, fatigue: 6, digestion: 8, motivation: 8 },
+          { week: lastMon, steps: 8100, sleep: 7.2, fatigue: 5, digestion: 8, motivation: 8 },
+          { week: thisMon, steps: 8400, sleep: 7.5, fatigue: 4, digestion: 9, motivation: 9 }
+        ],
+        routines: [
+          {
+            id: 'a-d1',
+            name: 'Día 1 - Empuje (Pecho / Hombro / Tríceps)',
+            exercises: [
+              {
+                id: 'a-e1', name: 'Press Banca Plano', muscle: 'Pectoral', target: '4 x 6-8',
+                logs: [
+                  { id: 'al1', date: addDays(lastMon, 1), sets: 4, reps: 7, weight: 85, note: '' },
+                  { id: 'al2', date: todayStr, sets: 4, reps: 8, weight: 87.5, note: 'Buen empuje' }
+                ]
+              }
+            ]
+          },
+          {
+            id: 'a-d2',
+            name: 'Día 2 - Tirón y Pierna',
+            exercises: [
+              {
+                id: 'a-e3', name: 'Sentadilla Libre', muscle: 'Cuádriceps / Glúteo', target: '4 x 6-8',
+                logs: [
+                  { id: 'al5', date: addDays(lastMon, 3), sets: 4, reps: 8, weight: 105, note: '' },
+                  { id: 'al6', date: todayStr, sets: 4, reps: 8, weight: 110, note: '' }
+                ]
+              }
+            ]
+          }
+        ]
+      }
+    }
+  };
+}
+
+let appData = loadLocalCache();
+
+function loadLocalCache() {
+  try {
+    const raw = localStorage.getItem(STORAGE_KEY);
+    if (raw) return JSON.parse(raw);
+  } catch (e) {}
+  return buildDefaultData();
+}
+
+function setCloudStatus(state, text) {
+  const pill = document.getElementById('cloud-status-btn');
+  const banner = document.getElementById('cloud-banner');
+  pill.className = 'cloud-pill ' + (state === 'ok' ? 'cloud-ok' : state === 'err' ? 'cloud-err' : 'cloud-warn');
+  pill.textContent = text;
+  banner.classList.toggle('hidden', state === 'ok');
+}
+
+function getStoredCloudConfig() {
+  if (EMBEDDED_FIREBASE_CONFIG) return { config: EMBEDDED_FIREBASE_CONFIG, roomId: DEFAULT_ROOM_ID };
+  try {
+    const raw = localStorage.getItem(CLOUD_CFG_KEY);
+    if (raw) return JSON.parse(raw);
+  } catch (e) {}
+  return null;
+}
+
+function parseFirebaseSnippet(rawText) {
+  const cleaned = rawText.trim();
+  const keys = ['apiKey', 'authDomain', 'projectId', 'storageBucket', 'messagingSenderId', 'appId', 'measurementId'];
+  const extracted = {};
+  keys.forEach(k => {
+    const regex = new RegExp(`["']?${k}["']?\\s*:\\s*["']([^"']+)["']`);
+    const m = cleaned.match(regex);
+    if (m) extracted[k] = m[1];
+  });
+  if (!extracted.apiKey || !extracted.projectId) {
+    throw new Error('No se encontró apiKey o projectId en el texto pegado.');
+  }
+  return extracted;
+}
+
+async function initFirestore(cfgObj, roomId) {
+  try {
+    if (unsubscribeSnapshot) { unsubscribeSnapshot(); unsubscribeSnapshot = null; }
+    for (const app of getApps()) { await deleteApp(app); }
+    const app = initializeApp(cfgObj);
+    db = getFirestore(app);
+    setCloudStatus('warn', '☁️ Conectando...');
+
+    const docRef = doc(db, 'fitpulse_rooms', roomId || DEFAULT_ROOM_ID);
+    unsubscribeSnapshot = onSnapshot(docRef, async (snap) => {
+      if (snap.exists()) {
+        const remote = snap.data();
+        if (remote && remote.users) {
+          isApplyingRemote = true;
+          const keepActive = appData.activeUser || 'maika';
+          appData = remote;
+          appData.activeUser = keepActive;
+          localStorage.setItem(STORAGE_KEY, JSON.stringify(appData));
+          refreshAllUI();
+          isApplyingRemote = false;
+        }
+        setCloudStatus('ok', '☁️ Sincronizado');
+      } else {
+        // First connection: upload current local data to Firestore
+        await setDoc(docRef, appData);
+        setCloudStatus('ok', '☁️ Sincronizado');
+      }
+    }, (err) => {
+      console.error(err);
+      setCloudStatus('err', '☁️ Error permisos/red');
+      alert('Error al conectar con Firestore: ' + err.message + '\nVerifica que creaste la base de datos en modo de prueba.');
+    });
+  } catch (e) {
+    console.error(e);
+    setCloudStatus('err', '☁️ Config inválida');
+    alert('Error de configuración Firebase: ' + e.message);
+  }
+}
+
+async function saveData(syncCloud = true) {
+  appData.updatedAt = Date.now();
+  localStorage.setItem(STORAGE_KEY, JSON.stringify(appData));
+  if (syncCloud && db && !isApplyingRemote) {
+    try {
+      setCloudStatus('warn', '☁️ Guardando...');
+      const stored = getStoredCloudConfig();
+      const roomId = stored?.roomId || DEFAULT_ROOM_ID;
+      await setDoc(doc(db, 'fitpulse_rooms', roomId), appData);
+      setCloudStatus('ok', '☁️ Sincronizado');
+    } catch (e) {
+      console.error(e);
+      setCloudStatus('err', '☁️ Error al guardar');
+    }
+  }
+}
+
+function currentUser() {
+  return appData.users[appData.activeUser];
+}
+
+function flatLabel(u) {
+  return u.gender === 'f' ? 'Estancada' : 'Estancado';
+}
+
+function refreshAllUI() {
+  const uid = appData.activeUser || 'maika';
+  document.body.className = uid === 'antonio' ? 'theme-antonio' : '';
+  document.getElementById('btn-user-maika').classList.toggle('active', uid === 'maika');
+  document.getElementById('btn-user-antonio').classList.toggle('active', uid === 'antonio');
+  populateWeekSelector();
+  populateRoutineSelector();
+  renderBio();
+  renderGym();
+}
+
+window.switchUser = function(uid) {
+  appData.activeUser = uid;
+  localStorage.setItem(STORAGE_KEY, JSON.stringify(appData));
+  refreshAllUI();
+};
+
+window.switchTab = function(tab) {
+  document.getElementById('view-bio').classList.toggle('hidden', tab !== 'bio');
+  document.getElementById('view-gym').classList.toggle('hidden', tab !== 'gym');
+  document.getElementById('tab-bio').classList.toggle('active', tab === 'bio');
+  document.getElementById('tab-gym').classList.toggle('active', tab === 'gym');
+};
+
+window.openCloudModal = function() {
+  const stored = getStoredCloudConfig();
+  if (stored?.config) {
+    document.getElementById('firebase-config-input').value = JSON.stringify(stored.config, null, 2);
+    document.getElementById('firebase-room-id').value = stored.roomId || DEFAULT_ROOM_ID;
+  }
+  document.getElementById('modal-cloud').classList.add('open');
+};
+
+window.saveCloudConfigFromUI = async function() {
+  try {
+    const raw = document.getElementById('firebase-config-input').value;
+    const roomId = document.getElementById('firebase-room-id').value.trim() || DEFAULT_ROOM_ID;
+    const cfgObj = parseFirebaseSnippet(raw);
+    localStorage.setItem(CLOUD_CFG_KEY, JSON.stringify({ config: cfgObj, roomId }));
+    closeModal('modal-cloud');
+    await initFirestore(cfgObj, roomId);
+  } catch (e) {
+    alert(e.message);
+  }
+};
+
+window.disconnectCloud = async function() {
+  if (unsubscribeSnapshot) { unsubscribeSnapshot(); unsubscribeSnapshot = null; }
+  db = null;
+  localStorage.removeItem(CLOUD_CFG_KEY);
+  setCloudStatus('warn', '☁️ Configurar Firestore');
+  closeModal('modal-cloud');
+};
+
+function badgeHTML(status, u, customText) {
+  if (status === 'up') return `<span class="badge badge-up">🟢 ${customText || 'Mejorando'}</span>`;
+  if (status === 'flat') return `<span class="badge badge-flat">🟡 ${customText || flatLabel(u)}</span>`;
+  if (status === 'down') return `<span class="badge badge-down">🔴 ${customText || 'Empeorando'}</span>`;
+  return `<span class="badge badge-neutral">⚪ Sin datos previos</span>`;
+}
+
+/* ================= BIOMETRIA Y BIENESTAR ================= */
+
+function getWeeklyWeightAverages(u) {
+  const map = {};
+  (u.weights || []).forEach(w => {
+    const wk = getMonday(w.date);
+    if (!map[wk]) map[wk] = [];
+    map[wk].push(Number(w.weight));
+  });
+  const weeks = Object.keys(map).sort();
+  return weeks.map(wk => {
+    const arr = map[wk];
+    const avg = arr.reduce((a, b) => a + b, 0) / arr.length;
+    return { week: wk, avg: Number(avg.toFixed(2)), count: arr.length };
+  });
+}
+
+function populateWeekSelector() {
+  const u = currentUser();
+  const sel = document.getElementById('bio-week-select');
+  const prevSelected = sel.value;
+  const allWeeks = new Set([thisMon, lastMon, twoWeeksAgoMon]);
+  (u.weights || []).forEach(w => allWeeks.add(getMonday(w.date)));
+  (u.weekly || []).forEach(w => allWeeks.add(w.week));
+  const sorted = Array.from(allWeeks).sort().reverse();
+  sel.innerHTML = sorted.map(wk => `<option value="${wk}">Semana del ${wk}</option>`).join('');
+  if (prevSelected && sorted.includes(prevSelected)) sel.value = prevSelected;
+  document.getElementById('weight-goal').value = u.goal || 'maintain';
+}
+
+window.updateGoal = function() {
+  currentUser().goal = document.getElementById('weight-goal').value;
+  saveData();
+  renderBio();
+};
+
+window.addWeight = function() {
+  const date = document.getElementById('w-date').value;
+  const val = parseFloat(document.getElementById('w-val').value);
+  if (!date || isNaN(val) || val <= 0) return alert('Introduce una fecha y un peso válido.');
+  const u = currentUser();
+  if (!u.weights) u.weights = [];
+  const idx = u.weights.findIndex(x => x.date === date);
+  if (idx >= 0) u.weights[idx].weight = val;
+  else u.weights.push({ date, weight: val });
+  u.weights.sort((a, b) => a.date.localeCompare(b.date));
+  saveData();
+  document.getElementById('w-val').value = '';
+  populateWeekSelector();
+  renderBio();
+};
+
+window.deleteWeight = function(date) {
+  const u = currentUser();
+  u.weights = (u.weights || []).filter(x => x.date !== date);
+  saveData();
+  populateWeekSelector();
+  renderBio();
+};
+
+window.saveWeeklyWellness = function() {
+  const week = getMonday(document.getElementById('wk-date').value || todayStr);
+  const steps = parseInt(document.getElementById('wk-steps').value, 10);
+  const sleep = parseFloat(document.getElementById('wk-sleep').value);
+  const fatigue = parseInt(document.getElementById('wk-fatigue').value, 10);
+  const digestion = parseInt(document.getElementById('wk-digestion').value, 10);
+  const motivation = parseInt(document.getElementById('wk-motivation').value, 10);
+
+  if ([steps, sleep, fatigue, digestion, motivation].some(v => isNaN(v))) {
+    return alert('Completa todos los campos semanales (pasos, sueño, cansancio, digestiones y motivación).');
+  }
+  const u = currentUser();
+  if (!u.weekly) u.weekly = [];
+  const idx = u.weekly.findIndex(x => x.week === week);
+  const record = { week, steps, sleep, fatigue, digestion, motivation };
+  if (idx >= 0) u.weekly[idx] = record;
+  else u.weekly.push(record);
+  u.weekly.sort((a, b) => a.week.localeCompare(b.week));
+  saveData();
+  populateWeekSelector();
+  document.getElementById('bio-week-select').value = week;
+  renderBio();
+};
+
+function evalTrend(curr, prev, mode) {
+  if (curr == null || prev == null) return 'none';
+  const diff = curr - prev;
+  if (mode === 'weight-lose') {
+    if (diff <= -0.15) return 'up';
+    if (diff >= 0.15) return 'down';
+    return 'flat';
+  }
+  if (mode === 'weight-gain') {
+    if (diff >= 0.15) return 'up';
+    if (diff <= -0.15) return 'down';
+    return 'flat';
+  }
+  if (mode === 'weight-maintain') {
+    if (Math.abs(diff) <= 0.25) return 'up';
+    return 'flat';
+  }
+  if (mode === 'higher-better') {
+    if (diff > 0) return 'up';
+    if (diff < 0) return 'down';
+    return 'flat';
+  }
+  if (mode === 'lower-better') {
+    if (diff < 0) return 'up';
+    if (diff > 0) return 'down';
+    return 'flat';
+  }
+  return 'flat';
+}
+
+function renderBio() {
+  const u = currentUser();
+  const selWeek = document.getElementById('bio-week-select').value || thisMon;
+  const prevWeek = addDays(selWeek, -7);
+
+  const wAvgs = getWeeklyWeightAverages(u);
+  const currW = wAvgs.find(x => x.week === selWeek);
+  const prevW = wAvgs.find(x => x.week === prevWeek);
+
+  const currWell = (u.weekly || []).find(x => x.week === selWeek);
+  const prevWell = (u.weekly || []).find(x => x.week === prevWeek);
+
+  const wStatus = evalTrend(currW?.avg, prevW?.avg, 'weight-' + u.goal);
+  const stepsStatus = evalTrend(currWell?.steps, prevWell?.steps, 'higher-better');
+  const sleepStatus = evalTrend(currWell?.sleep, prevWell?.sleep, 'higher-better');
+  const fatStatus = evalTrend(currWell?.fatigue, prevWell?.fatigue, 'lower-better');
+  const digStatus = evalTrend(currWell?.digestion, prevWell?.digestion, 'higher-better');
+  const motStatus = evalTrend(currWell?.motivation, prevWell?.motivation, 'higher-better');
+
+  const statuses = [wStatus, stepsStatus, sleepStatus, fatStatus, digStatus, motStatus].filter(s => s !== 'none');
+  const ups = statuses.filter(s => s === 'up').length;
+  const downs = statuses.filter(s => s === 'down').length;
+  let overall = 'none';
+  if (statuses.length > 0) {
+    if (ups > downs && ups >= Math.ceil(statuses.length / 2)) overall = 'up';
+    else if (downs > ups) overall = 'down';
+    else overall = 'flat';
+  }
+  document.getElementById('bio-overall-badge').innerHTML = badgeHTML(overall, u);
+
+  const fmtDelta = (c, p, unit = '', dec = 1) => {
+    if (c == null || p == null) return 'Sin semana previa';
+    const d = (c - p).toFixed(dec);
+    return `${d > 0 ? '+' : ''}${d}${unit} vs sem. ant.`;
+  };
+
+  document.getElementById('bio-summary-grid').innerHTML = `
+    <div class="metric-box">
+      <div class="metric-sub">Media Peso Semanal</div>
+      <div class="metric-val">${currW ? currW.avg + ' kg' : '—'}</div>
+      ${badgeHTML(wStatus, u)}
+      <div class="metric-sub" style="margin-top:4px;">${fmtDelta(currW?.avg, prevW?.avg, ' kg', 2)}</div>
+    </div>
+    <div class="metric-box">
+      <div class="metric-sub">Media Pasos / Día</div>
+      <div class="metric-val">${currWell ? currWell.steps.toLocaleString('es-ES') : '—'}</div>
+      ${badgeHTML(stepsStatus, u)}
+      <div class="metric-sub" style="margin-top:4px;">${fmtDelta(currWell?.steps, prevWell?.steps, '', 0)}</div>
+    </div>
+    <div class="metric-box">
+      <div class="metric-sub">Media Horas Sueño</div>
+      <div class="metric-val">${currWell ? currWell.sleep + ' h' : '—'}</div>
+      ${badgeHTML(sleepStatus, u)}
+      <div class="metric-sub" style="margin-top:4px;">${fmtDelta(currWell?.sleep, prevWell?.sleep, ' h', 1)}</div>
+    </div>
+    <div class="metric-box">
+      <div class="metric-sub">Cansancio (1-10)</div>
+      <div class="metric-val">${currWell ? currWell.fatigue + '/10' : '—'}</div>
+      ${badgeHTML(fatStatus, u)}
+      <div class="metric-sub" style="margin-top:4px;">${fmtDelta(currWell?.fatigue, prevWell?.fatigue, '', 0)} (menos es mejor)</div>
+    </div>
+    <div class="metric-box">
+      <div class="metric-sub">Digestiones (1-10)</div>
+      <div class="metric-val">${currWell ? currWell.digestion + '/10' : '—'}</div>
+      ${badgeHTML(digStatus, u)}
+      <div class="metric-sub" style="margin-top:4px;">${fmtDelta(currWell?.digestion, prevWell?.digestion, '', 0)}</div>
+    </div>
+    <div class="metric-box">
+      <div class="metric-sub">Motivación (1-10)</div>
+      <div class="metric-val">${currWell ? currWell.motivation + '/10' : '—'}</div>
+      ${badgeHTML(motStatus, u)}
+      <div class="metric-sub" style="margin-top:4px;">${fmtDelta(currWell?.motivation, prevWell?.motivation, '', 0)}</div>
+    </div>
+  `;
+
+  document.getElementById('wk-date').value = selWeek;
+  document.getElementById('wk-steps').value = currWell ? currWell.steps : '';
+  document.getElementById('wk-sleep').value = currWell ? currWell.sleep : '';
+  document.getElementById('wk-fatigue').value = currWell ? currWell.fatigue : '';
+  document.getElementById('wk-digestion').value = currWell ? currWell.digestion : '';
+  document.getElementById('wk-motivation').value = currWell ? currWell.motivation : '';
+
+  renderWeightChart(u);
+  renderWeightList(u);
+}
+
+function renderWeightChart(u) {
+  const container = document.getElementById('weight-chart-container');
+  const pts = (u.weights || []).slice(-14);
+  if (pts.length < 2) {
+    container.innerHTML = '<div class="metric-sub">Añade al menos 2 registros de peso para ver la gráfica de evolución.</div>';
+    return;
+  }
+  const vals = pts.map(p => p.weight);
+  const min = Math.min(...vals) - 0.4;
+  const max = Math.max(...vals) + 0.4;
+  const W = 600, H = 160, pad = 26;
+  const xStep = (W - pad * 2) / (pts.length - 1);
+  const getY = v => H - pad - ((v - min) / (max - min || 1)) * (H - pad * 2);
+
+  const coords = pts.map((p, i) => ({ x: pad + i * xStep, y: getY(p.weight), label: p.date.slice(5), val: p.weight }));
+  const poly = coords.map(c => `${c.x},${c.y}`).join(' ');
+  const accent = appData.activeUser === 'antonio' ? '#0ea5e9' : '#10b981';
+
+  container.innerHTML = `
+    <svg viewBox="0 0 ${W} ${H}">
+      <line x1="${pad}" y1="${pad}" x2="${W-pad}" y2="${pad}" stroke="#26314a" stroke-dasharray="4"/>
+      <line x1="${pad}" y1="${H-pad}" x2="${W-pad}" y2="${H-pad}" stroke="#26314a"/>
+      <polyline fill="none" stroke="${accent}" stroke-width="3" points="${poly}"/>
+      ${coords.map(c => `
+        <circle cx="${c.x}" cy="${c.y}" r="4.5" fill="${accent}"/>
+        <text x="${c.x}" y="${c.y - 8}" fill="#f1f5f9" font-size="11" text-anchor="middle">${c.val}</text>
+        <text x="${c.x}" y="${H - 8}" fill="#94a3b8" font-size="10" text-anchor="middle">${c.label}</text>
+      `).join('')}
+    </svg>
+  `;
+}
+
+function renderWeightList(u) {
+  const list = document.getElementById('weight-history-list');
+  const rev = [...(u.weights || [])].reverse().slice(0, 10);
+  list.innerHTML = rev.map(w => `
+    <div class="log-row">
+      <span><strong>${w.date}</strong> · Sem. ${getMonday(w.date)}</span>
+      <span><strong>${w.weight} kg</strong> <button class="icon-btn" onclick="deleteWeight('${w.date}')">🗑</button></span>
+    </div>
+  `).join('');
+}
+
+/* ================= ENTRENAMIENTOS Y MARCAS ================= */
+
+function populateRoutineSelector() {
+  const u = currentUser();
+  const sel = document.getElementById('routine-day-select');
+  const prev = sel.value;
+  sel.innerHTML = (u.routines || []).map(r => `<option value="${r.id}">${r.name}</option>`).join('');
+  if (prev && (u.routines || []).some(r => r.id === prev)) sel.value = prev;
+}
+
+window.openAddRoutineModal = function() {
+  document.getElementById('new-day-name').value = '';
+  document.getElementById('modal-add-day').classList.add('open');
+};
+
+window.saveNewRoutineDay = function() {
+  const name = document.getElementById('new-day-name').value.trim();
+  if (!name) return;
+  const u = currentUser();
+  const id = 'day-' + Date.now();
+  u.routines.push({ id, name, exercises: [] });
+  saveData();
+  populateRoutineSelector();
+  document.getElementById('routine-day-select').value = id;
+  closeModal('modal-add-day');
+  renderGym();
+};
+
+window.deleteCurrentRoutineDay = function() {
+  const u = currentUser();
+  if (u.routines.length <= 1) return alert('Debe quedar al menos un día en la rutina.');
+  const selId = document.getElementById('routine-day-select').value;
+  if (!confirm('¿Eliminar este día de entrenamiento y sus ejercicios?')) return;
+  u.routines = u.routines.filter(r => r.id !== selId);
+  saveData();
+  populateRoutineSelector();
+  renderGym();
+};
+
+window.openAddExerciseModal = function() {
+  document.getElementById('new-ex-name').value = '';
+  document.getElementById('new-ex-muscle').value = '';
+  document.getElementById('new-ex-target').value = '3 x 10-12';
+  document.getElementById('modal-add-ex').classList.add('open');
+};
+
+window.saveNewExercise = function() {
+  const name = document.getElementById('new-ex-name').value.trim();
+  const muscle = document.getElementById('new-ex-muscle').value.trim() || 'General';
+  const target = document.getElementById('new-ex-target').value.trim() || '3 x 10';
+  if (!name) return;
+  const u = currentUser();
+  const selId = document.getElementById('routine-day-select').value;
+  const day = u.routines.find(r => r.id === selId);
+  if (!day) return;
+  day.exercises.push({ id: 'ex-' + Date.now(), name, muscle, target, logs: [] });
+  saveData();
+  closeModal('modal-add-ex');
+  renderGym();
+};
+
+window.openLogSetModal = function(exId, exName) {
+  document.getElementById('log-ex-id').value = exId;
+  document.getElementById('modal-set-title').textContent = 'Registrar: ' + exName;
+  document.getElementById('log-note').value = '';
+  document.getElementById('modal-log-set').classList.add('open');
+};
+
+window.saveExerciseLog = function() {
+  const exId = document.getElementById('log-ex-id').value;
+  const date = document.getElementById('session-date').value || todayStr;
+  const sets = parseInt(document.getElementById('log-sets').value, 10) || 3;
+  const reps = parseInt(document.getElementById('log-reps').value, 10) || 10;
+  const weight = parseFloat(document.getElementById('log-weight').value);
+  const note = document.getElementById('log-note').value.trim();
+  if (isNaN(weight) || weight < 0) return alert('Introduce un peso válido (usa 0 si es peso corporal).');
+
+  const u = currentUser();
+  for (const r of u.routines) {
+    const ex = r.exercises.find(e => e.id === exId);
+    if (ex) {
+      if (!ex.logs) ex.logs = [];
+      ex.logs.push({ id: 'lg-' + Date.now(), date, sets, reps, weight, note });
+      ex.logs.sort((a, b) => a.date.localeCompare(b.date));
+      break;
+    }
+  }
+  saveData();
+  closeModal('modal-log-set');
+  renderGym();
+};
+
+window.deleteExercise = function(exId) {
+  if (!confirm('¿Eliminar este ejercicio y su historial?')) return;
+  const u = currentUser();
+  const selId = document.getElementById('routine-day-select').value;
+  const day = u.routines.find(r => r.id === selId);
+  if (day) day.exercises = day.exercises.filter(e => e.id !== exId);
+  saveData();
+  renderGym();
+};
+
+function evalExerciseProgression(ex) {
+  if (!ex.logs || ex.logs.length === 0) return { status: 'none', detail: 'Sin registros aún' };
+  const byWeek = {};
+  ex.logs.forEach(l => {
+    const wk = getMonday(l.date);
+    const score = l.weight * (1 + l.reps / 30);
+    if (!byWeek[wk] || score > byWeek[wk].score) {
+      byWeek[wk] = { score, weight: l.weight, reps: l.reps, sets: l.sets };
+    }
+  });
+  const wks = Object.keys(byWeek).sort();
+  if (wks.length < 2) {
+    const last = byWeek[wks[0]];
+    return { status: 'none', detail: `Última: ${last.sets}x${last.reps} con ${last.weight} kg` };
+  }
+  const curr = byWeek[wks[wks.length - 1]];
+  const prev = byWeek[wks[wks.length - 2]];
+  const diffW = curr.weight - prev.weight;
+  if (curr.score > prev.score + 0.2) {
+    return { status: 'up', detail: `${curr.weight} kg x ${curr.reps} (${diffW >= 0 ? '+' + diffW : diffW} kg vs sem. ant.)` };
+  }
+  if (curr.score < prev.score - 0.2) {
+    return { status: 'down', detail: `${curr.weight} kg x ${curr.reps} (${diffW} kg vs sem. ant.)` };
+  }
+  return { status: 'flat', detail: `Misma marca: ${curr.weight} kg x ${curr.reps}` };
+}
+
+window.renderGym = function() {
+  const u = currentUser();
+  let upCount = 0, flatCount = 0, downCount = 0;
+
+  (u.routines || []).forEach(r => {
+    (r.exercises || []).forEach(ex => {
+      const p = evalExerciseProgression(ex);
+      if (p.status === 'up') upCount++;
+      else if (p.status === 'flat') flatCount++;
+      else if (p.status === 'down') downCount++;
+    });
+  });
+
+  const totalEval = upCount + flatCount + downCount;
+  let gymOverall = 'none';
+  if (totalEval > 0) {
+    if (upCount >= flatCount && upCount > downCount) gymOverall = 'up';
+    else if (downCount > upCount) gymOverall = 'down';
+    else gymOverall = 'flat';
+  }
+  document.getElementById('gym-overall-badge').innerHTML = badgeHTML(gymOverall, u);
+
+  document.getElementById('gym-summary-grid').innerHTML = `
+    <div class="metric-box">
+      <div class="metric-sub">Ejercicios Mejorando</div>
+      <div class="metric-val" style="color:var(--green)">${upCount}</div>
+      <div class="metric-sub">${totalEval ? Math.round((upCount/totalEval)*100) : 0}% del total evaluado</div>
+    </div>
+    <div class="metric-box">
+      <div class="metric-sub">${flatLabel(u)}s</div>
+      <div class="metric-val" style="color:var(--yellow)">${flatCount}</div>
+      <div class="metric-sub">${totalEval ? Math.round((flatCount/totalEval)*100) : 0}% mantienen carga/reps</div>
+    </div>
+    <div class="metric-box">
+      <div class="metric-sub">En Retroceso</div>
+      <div class="metric-val" style="color:var(--red)">${downCount}</div>
+      <div class="metric-sub">${totalEval ? Math.round((downCount/totalEval)*100) : 0}% bajaron rendimiento</div>
+    </div>
+  `;
+
+  const selId = document.getElementById('routine-day-select').value || u.routines[0]?.id;
+  const day = (u.routines || []).find(r => r.id === selId);
+  const container = document.getElementById('exercises-container');
+
+  if (!day || !day.exercises || day.exercises.length === 0) {
+    container.innerHTML = '<div class="metric-sub">No hay ejercicios en este día. Pulsa "+ Añadir ejercicio a este día".</div>';
+    return;
+  }
+
+  container.innerHTML = day.exercises.map(ex => {
+    const prog = evalExerciseProgression(ex);
+    const recent = [...(ex.logs || [])].reverse().slice(0, 3);
+    return `
+      <div class="ex-card">
+        <div class="ex-header">
+          <div>
+            <div class="ex-name">${ex.name}</div>
+            <div class="ex-meta">${ex.muscle} · Objetivo: ${ex.target}</div>
+            <div style="margin-top:5px;">${badgeHTML(prog.status, u)} <span class="metric-sub" style="margin-left:6px;">${prog.detail}</span></div>
+          </div>
+          <div style="display:flex; gap:6px; flex-wrap:wrap;">
+            <button class="btn-sm" style="background:var(--accent); color:#05130d; border:none;" onclick="openLogSetModal('${ex.id}', '${ex.name.replace(/'/g, "\\'")}')">+ Marca</button>
+            <button class="btn-sm" onclick="openExHistory('${ex.id}')">Gráfica</button>
+            <button class="icon-btn" onclick="deleteExercise('${ex.id}')">🗑</button>
+          </div>
+        </div>
+        <div style="margin-top:8px;">
+          ${recent.length ? recent.map(l => `<span class="set-pill">${l.date.slice(5)}: <strong>${l.sets}x${l.reps} · ${l.weight}kg</strong>${l.note ? ' ('+l.note+')' : ''}</span>`).join('') : '<span class="metric-sub">Sin sesiones registradas</span>'}
+        </div>
+      </div>
+    `;
+  }).join('');
+};
+
+window.renderBio = renderBio;
+
+window.openExHistory = function(exId) {
+  const u = currentUser();
+  let found = null;
+  for (const r of u.routines) {
+    const ex = r.exercises.find(e => e.id === exId);
+    if (ex) { found = ex; break; }
+  }
+  if (!found) return;
+  document.getElementById('modal-hist-title').textContent = found.name;
+  const chart = document.getElementById('ex-history-chart');
+  const list = document.getElementById('ex-history-list');
+
+  if ((found.logs || []).length >= 2) {
+    const vals = found.logs.map(l => l.weight);
+    const min = Math.min(...vals) - 2;
+    const max = Math.max(...vals) + 2;
+    const W = 460, H = 140, pad = 24;
+    const xStep = (W - pad * 2) / (found.logs.length - 1);
+    const getY = v => H - pad - ((v - min) / (max - min || 1)) * (H - pad * 2);
+    const coords = found.logs.map((l, i) => ({ x: pad + i * xStep, y: getY(l.weight), w: l.weight, d: l.date.slice(5) }));
+    const accent = appData.activeUser === 'antonio' ? '#0ea5e9' : '#10b981';
+    chart.innerHTML = `
+      <svg viewBox="0 0 ${W} ${H}">
+        <polyline fill="none" stroke="${accent}" stroke-width="3" points="${coords.map(c => c.x+','+c.y).join(' ')}"/>
+        ${coords.map(c => `
+          <circle cx="${c.x}" cy="${c.y}" r="4" fill="${accent}"/>
+          <text x="${c.x}" y="${c.y - 7}" fill="#f1f5f9" font-size="10" text-anchor="middle">${c.w}kg</text>
+          <text x="${c.x}" y="${H - 6}" fill="#94a3b8" font-size="9" text-anchor="middle">${c.d}</text>
+        `).join('')}
+      </svg>
+    `;
+  } else {
+    chart.innerHTML = '<div class="metric-sub">Registra al menos 2 sesiones para ver la curva de carga.</div>';
+  }
+
+  list.innerHTML = [...(found.logs || [])].reverse().map(l => `
+    <div class="log-row">
+      <span>${l.date}</span>
+      <span><strong>${l.sets} x ${l.reps} @ ${l.weight} kg</strong> ${l.note ? '· ' + l.note : ''}</span>
+    </div>
+  `).join('');
+
+  document.getElementById('modal-ex-history').classList.add('open');
+};
+
+window.closeModal = function(id) {
+  document.getElementById(id).classList.remove('open');
+};
+
+/* ================= BACKUP & RESET ================= */
+
+window.exportData = function() {
+  const blob = new Blob([JSON.stringify(appData, null, 2)], { type: 'application/json' });
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(blob);
+  a.download = `fitpulse_backup_${todayStr}.json`;
+  a.click();
+};
+
+window.importData = function(e) {
+  const file = e.target.files[0];
+  if (!file) return;
+  const reader = new FileReader();
+  reader.onload = ev => {
+    try {
+      const parsed = JSON.parse(ev.target.result);
+      if (parsed && parsed.users && parsed.users.maika && parsed.users.antonio) {
+        appData = parsed;
+        saveData();
+        refreshAllUI();
+        alert('Datos importados y sincronizados.');
+      } else {
+        alert('El archivo JSON no tiene el formato válido de FitPulse.');
+      }
+    } catch (err) {
+      alert('Error al leer el archivo JSON.');
+    }
+  };
+  reader.readAsText(file);
+};
+
+window.resetProfile = function() {
+  const u = currentUser();
+  if (!confirm(`¿Borrar todos los datos de ${u.name} y empezar desde cero?`)) return;
+  u.weights = [];
+  u.weekly = [];
+  (u.routines || []).forEach(r => (r.exercises || []).forEach(e => e.logs = []));
+  saveData();
+  refreshAllUI();
+};
+
+// Init
+document.getElementById('w-date').value = todayStr;
+document.getElementById('session-date').value = todayStr;
+refreshAllUI();
+
+const storedCloud = getStoredCloudConfig();
+if (storedCloud && storedCloud.config) {
+  initFirestore(storedCloud.config, storedCloud.roomId);
+}
+</script>
+</body>
+</html>
