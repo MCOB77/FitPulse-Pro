@@ -268,7 +268,10 @@
     <div class="card">
       <div class="card-title">
         <span>Tu Tabla de Ejercicios y Registro de Marcas</span>
-        <button class="btn-sm" onclick="openAddRoutineModal()">+ Día de rutina</button>
+        <div style="display:flex; gap:6px; flex-wrap:wrap;">
+          <button class="btn-sm" onclick="syncRoutines()" title="Copia a cada perfil las rutinas que le falten del otro">⇄ Igualar rutinas</button>
+          <button class="btn-sm" onclick="openAddRoutineModal()">+ Día de rutina</button>
+        </div>
       </div>
       <div class="grid-2" style="margin-bottom: 12px;">
         <div>
@@ -966,12 +969,65 @@ window.openAddRoutineModal = function() {
   document.getElementById('modal-add-day').classList.add('open');
 };
 
+function otherUserId() { return appData.activeUser === 'antonio' ? 'maika' : 'antonio'; }
+function normName(s) { return String(s || '').trim().toLowerCase(); }
+
+// Devuelve el día equivalente en el perfil `user` (por id o por nombre); lo crea vacío si no existe.
+function ensureDayIn(user, day) {
+  if (!user.routines) user.routines = [];
+  let d = user.routines.find(r => r.id === day.id) || user.routines.find(r => normName(r.name) === normName(day.name));
+  if (!d) {
+    const idTaken = user.routines.some(r => r.id === day.id);
+    d = { id: idTaken ? day.id + '-' + Date.now() : day.id, name: day.name, exercises: [] };
+    user.routines.push(d);
+  }
+  return d;
+}
+
+// Copia el ejercicio (sin marcas) a `day` si aún no existe. Devuelve true si lo ha añadido.
+function ensureExerciseIn(day, ex) {
+  if (!day.exercises) day.exercises = [];
+  const exists = day.exercises.some(x => x.id === ex.id || normName(x.name) === normName(ex.name));
+  if (exists) return false;
+  const idTaken = day.exercises.some(x => x.id === ex.id);
+  day.exercises.push({ id: idTaken ? ex.id + '-' + Date.now() : ex.id, name: ex.name, muscle: ex.muscle, target: ex.target, logs: [] });
+  return true;
+}
+
+function countRoutineItems() {
+  let n = 0;
+  Object.values(appData.users).forEach(u => (u.routines || []).forEach(r => { n += 1 + (r.exercises || []).length; }));
+  return n;
+}
+
+window.syncRoutines = function() {
+  if (!confirm('Se copiarán a cada perfil los días y ejercicios que le falten del otro, sin marcas (cada uno registra las suyas). No se borra ni se modifica nada existente. ¿Continuar?')) return;
+  const before = countRoutineItems();
+  const ids = Object.keys(appData.users);
+  ids.forEach(a => {
+    ids.forEach(b => {
+      if (a === b) return;
+      (appData.users[a].routines || []).forEach(day => {
+        const bd = ensureDayIn(appData.users[b], day);
+        (day.exercises || []).forEach(ex => ensureExerciseIn(bd, ex));
+      });
+    });
+  });
+  const added = countRoutineItems() - before;
+  saveData();
+  populateRoutineSelector();
+  renderGym();
+  alert(added > 0 ? `Listo: se añadieron ${added} elementos (días y ejercicios).` : 'Las rutinas ya estaban igualadas.');
+};
+
 window.saveNewRoutineDay = function() {
   const name = document.getElementById('new-day-name').value.trim();
   if (!name) return;
   const u = currentUser();
   const id = 'day-' + Date.now();
-  u.routines.push({ id, name, exercises: [] });
+  const newDay = { id, name, exercises: [] };
+  u.routines.push(newDay);
+  ensureDayIn(appData.users[otherUserId()], newDay); // aparece también en el otro perfil
   saveData();
   populateRoutineSelector();
   document.getElementById('routine-day-select').value = id;
@@ -983,7 +1039,7 @@ window.deleteCurrentRoutineDay = function() {
   const u = currentUser();
   if (u.routines.length <= 1) return alert('Debe quedar al menos un día en la rutina.');
   const selId = document.getElementById('routine-day-select').value;
-  if (!confirm('¿Eliminar este día de entrenamiento y sus ejercicios?')) return;
+  if (!confirm('¿Eliminar este día y sus ejercicios de tu perfil? El otro perfil lo conserva.')) return;
   u.routines = u.routines.filter(r => r.id !== selId);
   saveData();
   populateRoutineSelector();
@@ -1006,7 +1062,9 @@ window.saveNewExercise = function() {
   const selId = document.getElementById('routine-day-select').value;
   const day = u.routines.find(r => r.id === selId);
   if (!day) return;
-  day.exercises.push({ id: 'ex-' + Date.now(), name, muscle, target, logs: [] });
+  const newEx = { id: 'ex-' + Date.now(), name, muscle, target, logs: [] };
+  day.exercises.push(newEx);
+  ensureExerciseIn(ensureDayIn(appData.users[otherUserId()], day), newEx); // aparece también en el otro perfil, sin marcas
   saveData();
   closeModal('modal-add-ex');
   renderGym();
@@ -1112,7 +1170,7 @@ window.saveExerciseLog = function() {
 };
 
 window.deleteExercise = function(exId) {
-  if (!confirm('¿Eliminar este ejercicio y su historial?')) return;
+  if (!confirm('¿Eliminar este ejercicio y tu historial? Solo se borra de tu perfil; el otro perfil lo conserva.')) return;
   const u = currentUser();
   const selId = document.getElementById('routine-day-select').value;
   const day = u.routines.find(r => r.id === selId);
